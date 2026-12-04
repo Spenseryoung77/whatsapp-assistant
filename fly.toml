@@ -1,0 +1,32 @@
+# Déploiement sur Fly.io — palier gratuit, sans carte bancaire.
+#   fly launch --no-deploy   (une fois, pour créer l'application)
+#   fly secrets set WHATSAPP_SHARED_SECRET=... SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... SERVICE_TOKEN=...
+#   fly deploy
+app = "assistant-whatsapp-service"
+primary_region = "cdg"        # Paris : le plus proche du Burkina parmi les régions gratuites
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  API_BASE = "https://assistant-whatsapp-zeta.vercel.app"
+  SESSION_DIR = "/data/.session"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Une seule machine : une session WhatsApp ne se partage pas entre instances.
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 256
+
+[mounts]
+  # Les clés de session doivent survivre à un redéploiement.
+  source = "session_whatsapp"
+  destination = "/data"
